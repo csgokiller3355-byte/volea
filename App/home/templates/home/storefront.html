@@ -1,0 +1,112 @@
+{% load static %}
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f5f1">
+    <title>Volea — considered things for living</title>
+    <script>
+        (() => {
+            const saved = localStorage.getItem('volea-theme');
+            const preferred = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            document.documentElement.dataset.theme = saved || preferred;
+        })();
+    </script>
+    <link rel="stylesheet" href="{% static 'home/storefront.css' %}">
+    <script defer src="{% static 'home/storefront.js' %}"></script>
+</head>
+<body>
+<header class="topbar">
+    <a class="wordmark" href="{% url 'storefront' %}" aria-label="Volea home"><span class="brand-mark">v.</span>volea</a>
+    <nav class="topnav" aria-label="Main navigation">
+        <a class="nav-current" href="#collection">Shop</a>
+        <a href="#about">Our approach</a>
+    </nav>
+    <div class="top-actions">
+        <a class="admin-link" href="{% url 'admin:index' %}">Admin</a>
+        <button class="theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false">
+            <svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+            <span>Dark mode</span>
+        </button>
+    </div>
+</header>
+
+<main>
+    <section class="hero" id="about">
+        <div class="hero-copy">
+            <p class="eyebrow"><span class="eyebrow-line"></span> Objects with intention</p>
+            <h1>Make room<br>for <em>the good</em>.</h1>
+            <p class="hero-description">A small collection of thoughtful pieces for the everyday rituals that make a place feel like yours.</p>
+            <a class="text-link" href="#collection">Explore the collection <span aria-hidden="true">↘</span></a>
+        </div>
+        <div class="hero-note" aria-hidden="true"><span>VOL. 01</span><span>LESS, BUT<br>BETTER.</span></div>
+        <div class="hero-decoration" aria-hidden="true"><span></span><span></span><span></span></div>
+    </section>
+
+    <section class="collection" id="collection">
+        <div class="section-heading">
+            <div>
+                <p class="eyebrow">A considered edit</p>
+                <h2>The collection <span class="product-count">({{ products|length|stringformat:"02d" }})</span></h2>
+            </div>
+            <p class="section-note">Made to be kept.<br>Chosen to be used.</p>
+        </div>
+
+        {% if products %}
+            <div class="product-grid">
+                {% for product in products %}
+                    <article class="product-card">
+                        <a class="product-image-link" href="{% url 'product_detail' product.pk %}" aria-label="View {{ product.name }}">
+                        <div class="product-image-wrap">
+                            {% with first_photo=product.photos.all|first %}
+                                {% if first_photo %}
+                                    {% if first_photo.image %}
+                                        <img class="product-image" src="{{ first_photo.image.url }}" alt="{{ first_photo.caption|default:product.name }}" loading="lazy">
+                                    {% else %}
+                                        <img class="product-image" src="{{ first_photo.image_url }}" alt="{{ first_photo.caption|default:product.name }}" loading="lazy">
+                                    {% endif %}
+                                {% else %}
+                                    <div class="image-placeholder" aria-label="No product image yet"><span>Image coming soon</span></div>
+                                {% endif %}
+                            {% endwith %}
+                            <span class="product-index">{{ forloop.counter|stringformat:"02d" }}</span>
+                            {% if product.photos.count > 1 %}<span class="photo-count">{{ product.photos.count }} views</span>{% endif %}
+                        </div>
+                        </a>
+                        {% if product.photos.count > 1 %}
+                            <div class="photo-thumbnails" aria-label="More photos of {{ product.name }}">
+                                {% for photo in product.photos.all %}
+                                    {% if photo.image %}
+                                        <button class="photo-thumbnail{% if forloop.first %} is-selected{% endif %}" type="button" data-photo="{{ photo.image.url }}" data-alt="{{ photo.caption|default:product.name }}" aria-label="Show {{ photo.caption|default:product.name }} photo" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
+                                            <img src="{{ photo.image.url }}" alt="" loading="lazy">
+                                        </button>
+                                    {% else %}
+                                        <button class="photo-thumbnail{% if forloop.first %} is-selected{% endif %}" type="button" data-photo="{{ photo.image_url }}" data-alt="{{ photo.caption|default:product.name }}" aria-label="Show {{ photo.caption|default:product.name }} photo" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
+                                            <img src="{{ photo.image_url }}" alt="" loading="lazy">
+                                        </button>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                        <div class="product-details">
+                            <div><h3><a href="{% url 'product_detail' product.pk %}">{{ product.name }}</a></h3><p class="product-description">{{ product.description|default:"Thoughtfully made for everyday living." }}</p></div>
+                            <p class="product-price">${{ product.price|floatformat:2 }}</p>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <span class="empty-ornament" aria-hidden="true">✳</span>
+                <h3>A little room for something lovely.</h3>
+                <p>Products added in the admin will find their place here.</p>
+                <a class="text-link" href="{% url 'admin:index' %}">Open the admin <span aria-hidden="true">↗</span></a>
+            </div>
+        {% endif %}
+    </section>
+</main>
+
+<footer class="footer"><a class="wordmark" href="{% url 'storefront' %}"><span class="brand-mark">v.</span>volea</a><p>Thoughtful things, for a life well lived.</p><span>© 2026 VOLEA</span></footer>
+</body>
+</html>

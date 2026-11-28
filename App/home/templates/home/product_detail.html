@@ -1,0 +1,108 @@
+{% load static %}
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f5f1">
+    <title>{{ product.name }} — Volea</title>
+    <script>
+        (() => {
+            const saved = localStorage.getItem('volea-theme');
+            const preferred = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+            document.documentElement.dataset.theme = saved || preferred;
+        })();
+    </script>
+    <link rel="stylesheet" href="{% static 'home/storefront.css' %}">
+    <script defer src="{% static 'home/storefront.js' %}"></script>
+</head>
+<body>
+<header class="topbar">
+    <a class="wordmark" href="{% url 'storefront' %}" aria-label="Volea home"><span class="brand-mark">v.</span>volea</a>
+    <nav class="topnav" aria-label="Main navigation">
+        <a class="nav-current" href="{% url 'storefront' %}#collection">Shop</a>
+        <a href="{% url 'storefront' %}#about">Our approach</a>
+    </nav>
+    <div class="top-actions">
+        <a class="admin-link" href="{% url 'admin:index' %}">Admin</a>
+        <button class="theme-toggle" type="button" aria-label="Switch to dark theme" aria-pressed="false">
+            <svg class="theme-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+            <span>Dark mode</span>
+        </button>
+    </div>
+</header>
+
+<main class="product-detail-page">
+    <a class="back-link" href="{% url 'storefront' %}#collection"><span aria-hidden="true">←</span> Back to the collection</a>
+    <section class="product-detail-layout" aria-labelledby="product-title">
+        <div class="detail-gallery">
+            {% with first_photo=photos|first %}
+                {% if first_photo %}
+                    <button class="detail-photo-open" type="button" data-open-lightbox aria-label="Open {{ product.name }} photo fullscreen">
+                        {% if first_photo.image %}
+                            <img class="detail-image" data-detail-image data-photo="{{ first_photo.image.url }}" data-index="0" src="{{ first_photo.image.url }}" alt="{{ first_photo.caption|default:product.name }}">
+                        {% else %}
+                            <img class="detail-image" data-detail-image data-photo="{{ first_photo.image_url }}" data-index="0" src="{{ first_photo.image_url }}" alt="{{ first_photo.caption|default:product.name }}">
+                        {% endif %}
+                        <span class="photo-zoom-hint">View fullscreen <span aria-hidden="true">↗</span></span>
+                    </button>
+                    {% if photos|length > 1 %}
+                        <div class="detail-thumbnails" aria-label="Product photos">
+                            {% for photo in photos %}
+                                {% if photo.image %}
+                                    <button class="detail-thumbnail{% if forloop.first %} is-selected{% endif %}" type="button" data-photo="{{ photo.image.url }}" data-alt="{{ photo.caption|default:product.name }}" aria-label="Show {{ photo.caption|default:product.name }} photo" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
+                                        <img src="{{ photo.image.url }}" alt="" loading="lazy">
+                                    </button>
+                                {% else %}
+                                    <button class="detail-thumbnail{% if forloop.first %} is-selected{% endif %}" type="button" data-photo="{{ photo.image_url }}" data-alt="{{ photo.caption|default:product.name }}" aria-label="Show {{ photo.caption|default:product.name }} photo" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
+                                        <img src="{{ photo.image_url }}" alt="" loading="lazy">
+                                    </button>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                {% else %}
+                    <div class="detail-image-placeholder">Image coming soon</div>
+                {% endif %}
+            {% endwith %}
+        </div>
+
+        <div class="detail-copy">
+            <p class="eyebrow"><span class="eyebrow-line"></span> Considered objects</p>
+            <h1 id="product-title">{{ product.name }}</h1>
+            <p class="detail-price">${{ product.price|floatformat:2 }}</p>
+            <div class="detail-description">{{ product.description|linebreaks }}</div>
+            {% if product.specifications %}
+                <section class="specifications" aria-labelledby="specifications-title">
+                    <h2 id="specifications-title">Specifications</h2>
+                    <dl>
+                        {% for label, value in product.specifications.items %}
+                            <div class="specification-row"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+                        {% endfor %}
+                    </dl>
+                </section>
+            {% endif %}
+        </div>
+    </section>
+</main>
+
+<footer class="footer"><a class="wordmark" href="{% url 'storefront' %}"><span class="brand-mark">v.</span>volea</a><p>Thoughtful things, for a life well lived.</p><span>© 2026 VOLEA</span></footer>
+
+{% if photos %}
+    <div class="lightbox" data-lightbox hidden>
+        <button class="lightbox-backdrop" type="button" data-lightbox-close aria-label="Close photo viewer"></button>
+        <section class="lightbox-dialog" role="dialog" aria-modal="true" aria-label="{{ product.name }} photo viewer">
+            <button class="lightbox-close" type="button" data-lightbox-close aria-label="Close photo viewer">×</button>
+            {% if photos|length > 1 %}
+                <button class="lightbox-arrow lightbox-previous" type="button" data-lightbox-previous aria-label="Previous photo">‹</button>
+            {% endif %}
+            <img class="lightbox-image" data-lightbox-image src="" alt="">
+            {% if photos|length > 1 %}
+                <button class="lightbox-arrow lightbox-next" type="button" data-lightbox-next aria-label="Next photo">›</button>
+            {% endif %}
+            <p class="lightbox-caption" data-lightbox-caption></p>
+        </section>
+    </div>
+{% endif %}
+</body>
+</html>
