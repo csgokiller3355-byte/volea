@@ -12,6 +12,10 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
+
+import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -21,12 +25,46 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'local-development-only-change-me')
+DEBUG_DEFAULT = 'False' if os.getenv('RENDER') else 'True'
+DEBUG = os.getenv('DJANGO_DEBUG', DEBUG_DEFAULT).strip().lower() in {'1', 'true', 'yes', 'on'}
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv('DJANGO_DEBUG', 'True').lower() == 'true'
+SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', '')
+if not SECRET_KEY:
+    if not DEBUG:
+        raise ImproperlyConfigured('Set DJANGO_SECRET_KEY when DEBUG is disabled.')
+    SECRET_KEY = 'local-development-only-change-me'
 
-ALLOWED_HOSTS = os.getenv('DJANGO_ALLOWED_HOSTS', '*').split(',')
+
+def _environment_list(name):
+    return [value.strip() for value in os.getenv(name, '').split(',') if value.strip()]
+
+
+render_hostname_setting = os.getenv('RENDER_EXTERNAL_HOSTNAME', '').strip()
+if render_hostname_setting.startswith(('http://', 'https://')):
+    render_url = urlsplit(render_hostname_setting)
+    render_hostname = render_url.hostname or ''
+    render_origin = f'{render_url.scheme}://{render_url.netloc}'
+else:
+    render_hostname = render_hostname_setting.split('/')[0]
+    render_origin = f'https://{render_hostname}' if render_hostname else ''
+
+ALLOWED_HOSTS = list(dict.fromkeys([
+    '.onrender.com',
+    'localhost',
+    '127.0.0.1',
+    'testserver',
+    *_environment_list('DJANGO_ALLOWED_HOSTS'),
+    *([render_hostname] if render_hostname else []),
+]))
+
+CSRF_TRUSTED_ORIGINS = list(dict.fromkeys([
+    'https://*.onrender.com',
+    'http://localhost',
+    'http://127.0.0.1',
+    'http://testserver',
+    *_environment_list('DJANGO_CSRF_TRUSTED_ORIGINS'),
+    *([render_origin] if render_origin else []),
+]))
 
 
 # Application definition
@@ -77,12 +115,25 @@ WSGI_APPLICATION = 'App.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': os.getenv('DATABASE_PATH', str(BASE_DIR / 'db.sqlite3')),
+DATABASE_URL = os.getenv('DATABASE_URL')
+if DATABASE_URL:
+    DATABASES = {
+        'default': dj_database_url.parse(
+            DATABASE_URL,
+            conn_max_age=600,
+            conn_health_checks=True,
+        ),
     }
-}
+else:
+    DATABASE_PATH = Path(os.getenv('DATABASE_PATH', str(BASE_DIR / 'db.sqlite3')))
+    if not DATABASE_PATH.is_absolute():
+        DATABASE_PATH = BASE_DIR / DATABASE_PATH
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': DATABASE_PATH,
+        }
+    }
 
 
 # Password validation
@@ -121,8 +172,12 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-MEDIA_URL = os.getenv('MEDIA_URL', '/media/')
+MEDIA_URL = os.getenv('MEDIA_URL', '/media/').strip() or '/media/'
+if not MEDIA_URL.endswith('/'):
+    MEDIA_URL += '/'
 MEDIA_ROOT = Path(os.getenv('MEDIA_ROOT', str(BASE_DIR / 'media')))
+if not MEDIA_ROOT.is_absolute():
+    MEDIA_ROOT = BASE_DIR / MEDIA_ROOT
 
 STORAGES = {
     'default': {
