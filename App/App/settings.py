@@ -117,12 +117,15 @@ WSGI_APPLICATION = 'App.wsgi.application'
 
 DATABASE_URL = os.getenv('DATABASE_URL')
 if DATABASE_URL:
+    database_config = dj_database_url.parse(
+        DATABASE_URL,
+        conn_max_age=600,
+        conn_health_checks=True,
+    )
+    if database_config['ENGINE'] == 'django.db.backends.postgresql':
+        database_config.setdefault('OPTIONS', {}).setdefault('connect_timeout', 5)
     DATABASES = {
-        'default': dj_database_url.parse(
-            DATABASE_URL,
-            conn_max_age=600,
-            conn_health_checks=True,
-        ),
+        'default': database_config,
     }
 else:
     DATABASE_PATH = Path(os.getenv('DATABASE_PATH', str(BASE_DIR / 'db.sqlite3')))

@@ -1,10 +1,19 @@
+import logging
+
+from django.db import DatabaseError
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from .models import Product
 
+logger = logging.getLogger(__name__)
+
 
 def storefront(request):
-    products = Product.objects.filter(is_active=True).prefetch_related('photos')
+    try:
+        products = list(Product.objects.filter(is_active=True).prefetch_related('photos'))
+    except DatabaseError:
+        logger.exception('Unable to load storefront products')
+        products = []
     return render(request, 'home/storefront.html', {'products': products})
 
 

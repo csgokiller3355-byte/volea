@@ -1,3 +1,6 @@
+from unittest.mock import patch
+
+from django.db import OperationalError
 from django.test import TransactionTestCase
 from django.urls import reverse
 from fastapi.testclient import TestClient
@@ -61,6 +64,22 @@ class StorefrontTests(TransactionTestCase):
         response = self.client.get(reverse('storefront'))
 
         self.assertNotContains(response, 'Ceramic vase')
+
+    def test_storefront_returns_200_without_products(self):
+        Product.objects.all().delete()
+
+        response = self.client.get(reverse('storefront'))
+
+        self.assertEqual(response.status_code, 200)
+
+    def test_storefront_returns_200_when_database_is_unavailable(self):
+        with patch(
+            'home.views.Product.objects.filter',
+            side_effect=OperationalError('database unavailable'),
+        ):
+            response = self.client.get(reverse('storefront'))
+
+        self.assertEqual(response.status_code, 200)
 
     def test_catalog_api_returns_products_with_multiple_photos(self):
         with TestClient(app) as client:
