@@ -65,6 +65,13 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         };
 
+        detailThumbnails.forEach((thumbnail, index) => {
+            thumbnail.addEventListener('click', () => showPhoto(index));
+        });
+
+        document.querySelector('[data-gallery-previous]')?.addEventListener('click', () => showPhoto(currentIndex - 1));
+        document.querySelector('[data-gallery-next]')?.addEventListener('click', () => showPhoto(currentIndex + 1));
+
         const closeLightbox = () => {
             lightbox.hidden = true;
             document.body.classList.remove('lightbox-open');
@@ -79,11 +86,7 @@ document.addEventListener('DOMContentLoaded', () => {
             closeButton.focus();
         };
 
-        detailThumbnails.forEach((thumbnail, index) => {
-            thumbnail.addEventListener('click', () => openLightbox(thumbnail, index));
-        });
-
-        document.querySelector('[data-open-lightbox]').addEventListener('click', (event) => {
+        document.querySelector('[data-open-lightbox]')?.addEventListener('click', (event) => {
             openLightbox(event.currentTarget, Number(detailImage.dataset.index || 0));
         });
 
@@ -106,4 +109,19 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+
+    document.querySelectorAll('[data-favorite-toggle]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const selected = button.getAttribute('aria-pressed') !== 'true';
+            button.setAttribute('aria-pressed', String(selected));
+            button.innerHTML = `<span aria-hidden="true">${selected ? '♥' : '♡'}</span> ${selected ? 'Added to favorites' : 'Add to favorites'}`;
+        });
+    });
+
+    const purchaseFeedback = document.querySelector('[data-purchase-feedback]');
+    document.querySelectorAll('[data-cart-action], [data-buy-one-click]').forEach((button) => {
+        button.addEventListener('click', () => {
+            if (purchaseFeedback) purchaseFeedback.textContent = 'Online ordering is not available on this storefront yet.';
+        });
+    });
 });

@@ -19,12 +19,14 @@ def storefront(request):
 
 def product_detail(request, product_id):
     product = get_object_or_404(
-        Product.objects.filter(is_active=True).prefetch_related('photos'),
+        Product.objects.filter(is_active=True).prefetch_related('photos', 'content_blocks'),
         pk=product_id,
     )
+    content_blocks = list(product.content_blocks.all())
     return render(request, 'home/product_detail.html', {
         'product': product,
         'photos': list(product.photos.all()),
+        'content_blocks': content_blocks,
     })
 
 

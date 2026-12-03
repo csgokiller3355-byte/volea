@@ -1,0 +1,21 @@
+{% extends "admin/change_form.html" %}
+{% load static %}
+
+{% block form_top %}
+    {{ block.super }}
+    <div class="product-preview-toolbar">
+        <button id="product-preview-open" class="product-preview-trigger" type="button">Preview product</button>
+        <span>Preview changes without saving this product.</span>
+    </div>
+    <dialog id="product-preview-dialog" class="product-preview-dialog" aria-labelledby="product-preview-title">
+        <div class="product-preview-dialog-header">
+            <h2 id="product-preview-title">Product preview</h2>
+            <div>
+                <button id="product-preview-refresh" class="product-preview-refresh" type="button">Refresh preview</button>
+                <button id="product-preview-close" class="product-preview-close" type="button" aria-label="Close product preview">×</button>
+            </div>
+        </div>
+        <iframe id="product-preview-frame" title="Storefront product preview" sandbox="allow-same-origin" srcdoc="<!doctype html><html lang='en'><head><meta charset='utf-8'></head><body></body></html>"></iframe>
+    </dialog>
+    <div id="product-preview-config" data-storefront-css="{% static 'home/storefront.css' %}" hidden></div>
+{% endblock %}

@@ -33,56 +33,131 @@
 </header>
 
 <main class="product-detail-page">
-    <a class="back-link" href="{% url 'storefront' %}#collection"><span aria-hidden="true">←</span> Back to the collection</a>
+    <nav class="product-breadcrumbs" aria-label="Breadcrumb">
+        <a href="{% url 'storefront' %}">Home</a><span aria-hidden="true">/</span>
+        <a href="{% url 'storefront' %}#collection">Shop</a><span aria-hidden="true">/</span>
+        {% if product.category %}<span>{{ product.category }}</span><span aria-hidden="true">/</span>{% endif %}
+        <span aria-current="page">{{ product.name }}</span>
+    </nav>
     <section class="product-detail-layout" aria-labelledby="product-title">
         <div class="detail-gallery">
             {% with first_photo=photos|first %}
                 {% if first_photo %}
-                    <button class="detail-photo-open" type="button" data-open-lightbox aria-label="Open {{ product.name }} photo fullscreen">
-                        {% if first_photo.image %}
-                            <img class="detail-image" data-detail-image data-photo="{{ first_photo.image.url }}" data-index="0" src="{{ first_photo.image.url }}" alt="{{ first_photo.caption|default:product.name }}">
-                        {% else %}
-                            <img class="detail-image" data-detail-image data-photo="{{ first_photo.image_url }}" data-index="0" src="{{ first_photo.image_url }}" alt="{{ first_photo.caption|default:product.name }}">
+                    <div class="detail-gallery-content{% if photos|length > 1 %} has-thumbnails{% endif %}">
+                        {% if photos|length > 1 %}
+                            <div class="detail-thumbnails" aria-label="Product photos">
+                                {% for photo in photos %}
+                                    {% if photo.image %}
+                                        <button class="detail-thumbnail{% if forloop.first %} is-selected{% endif %}" type="button" data-photo="{{ photo.image.url }}" data-alt="{{ photo.caption|default:product.name }}" aria-label="Show {{ photo.caption|default:product.name }} photo" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
+                                            <img src="{{ photo.image.url }}" alt="" loading="lazy">
+                                        </button>
+                                    {% else %}
+                                        <button class="detail-thumbnail{% if forloop.first %} is-selected{% endif %}" type="button" data-photo="{{ photo.image_url }}" data-alt="{{ photo.caption|default:product.name }}" aria-label="Show {{ photo.caption|default:product.name }} photo" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
+                                            <img src="{{ photo.image_url }}" alt="" loading="lazy">
+                                        </button>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
                         {% endif %}
-                        <span class="photo-zoom-hint">View fullscreen <span aria-hidden="true">↗</span></span>
-                    </button>
-                    {% if photos|length > 1 %}
-                        <div class="detail-thumbnails" aria-label="Product photos">
-                            {% for photo in photos %}
-                                {% if photo.image %}
-                                    <button class="detail-thumbnail{% if forloop.first %} is-selected{% endif %}" type="button" data-photo="{{ photo.image.url }}" data-alt="{{ photo.caption|default:product.name }}" aria-label="Show {{ photo.caption|default:product.name }} photo" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
-                                        <img src="{{ photo.image.url }}" alt="" loading="lazy">
-                                    </button>
+                        <div class="detail-stage">
+                            <button class="detail-photo-open" type="button" data-open-lightbox aria-label="Open {{ product.name }} photo fullscreen">
+                                {% if first_photo.image %}
+                                    <img class="detail-image" data-detail-image data-photo="{{ first_photo.image.url }}" data-index="0" src="{{ first_photo.image.url }}" alt="{{ first_photo.caption|default:product.name }}">
                                 {% else %}
-                                    <button class="detail-thumbnail{% if forloop.first %} is-selected{% endif %}" type="button" data-photo="{{ photo.image_url }}" data-alt="{{ photo.caption|default:product.name }}" aria-label="Show {{ photo.caption|default:product.name }} photo" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
-                                        <img src="{{ photo.image_url }}" alt="" loading="lazy">
-                                    </button>
+                                    <img class="detail-image" data-detail-image data-photo="{{ first_photo.image_url }}" data-index="0" src="{{ first_photo.image_url }}" alt="{{ first_photo.caption|default:product.name }}">
                                 {% endif %}
-                            {% endfor %}
+                                <span class="photo-zoom-hint">View fullscreen <span aria-hidden="true">↗</span></span>
+                            </button>
+                            {% if photos|length > 1 %}
+                                <button class="gallery-arrow gallery-previous" type="button" data-gallery-previous aria-label="Previous product image">‹</button>
+                                <button class="gallery-arrow gallery-next" type="button" data-gallery-next aria-label="Next product image">›</button>
+                            {% endif %}
                         </div>
-                    {% endif %}
+                    </div>
                 {% else %}
                     <div class="detail-image-placeholder">Image coming soon</div>
                 {% endif %}
             {% endwith %}
         </div>
 
-        <div class="detail-copy">
-            <p class="eyebrow"><span class="eyebrow-line"></span> Considered objects</p>
+        <div class="product-summary">
+            {% if product.badge %}<span class="product-badge">{{ product.badge }}</span>{% else %}<span class="product-badge">Thoughtfully selected</span>{% endif %}
+            <p class="eyebrow"><span class="eyebrow-line"></span> {{ product.category|default:"Considered objects" }}</p>
             <h1 id="product-title">{{ product.name }}</h1>
-            <p class="detail-price">${{ product.price|floatformat:2 }}</p>
-            <div class="detail-description">{{ product.description|linebreaks }}</div>
-            {% if product.specifications %}
-                <section class="specifications" aria-labelledby="specifications-title">
-                    <h2 id="specifications-title">Specifications</h2>
-                    <dl>
-                        {% for label, value in product.specifications.items %}
-                            <div class="specification-row"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
-                        {% endfor %}
-                    </dl>
-                </section>
+            {% if product.rating or product.review_count or product.order_count %}
+                <div class="product-social-proof">
+                    {% if product.rating %}<span class="product-rating"><span aria-hidden="true">★</span> {{ product.rating|floatformat:1 }} out of 5</span>{% endif %}
+                    {% if product.review_count %}<span>{{ product.review_count }} reviews</span>{% endif %}
+                    {% if product.order_count %}<span>{{ product.order_count }} orders</span>{% endif %}
+                </div>
             {% endif %}
+            <div class="product-reference">
+                {% if product.sku %}<span>Article: <strong>{{ product.sku }}</strong></span>{% endif %}
+                {% if product.category %}<span>Category: <strong>{{ product.category }}</strong></span>{% endif %}
+            </div>
+            <p class="product-summary-copy">A considered piece, selected for everyday living.</p>
         </div>
+
+        <aside class="product-purchase-card" aria-label="Purchase and delivery information">
+            <div class="purchase-pricing">
+                <p class="purchase-price">{{ product.formatted_price }}</p>
+                {% if product.discount_percentage %}
+                    <div class="purchase-savings">
+                        <del>{{ product.formatted_compare_at_price }}</del>
+                        <span>{{ product.discount_percentage }}% off</span>
+                    </div>
+                {% endif %}
+            </div>
+            {% if product.installment_note %}<p class="installment-note"><span aria-hidden="true">◷</span> {{ product.installment_note }}</p>{% endif %}
+            <div class="purchase-actions">
+                <button class="purchase-primary" type="button" data-cart-action>Add to cart</button>
+                <button class="purchase-secondary" type="button" data-buy-one-click>Buy in 1 click</button>
+                <button class="favorite-toggle" type="button" data-favorite-toggle aria-pressed="false"><span aria-hidden="true">♡</span> Add to favorites</button>
+            </div>
+            <p class="purchase-feedback" data-purchase-feedback aria-live="polite"></p>
+            <div class="delivery-card">
+                <h2>Delivery &amp; pickup</h2>
+                <p><span class="delivery-icon" aria-hidden="true">↗</span><span><strong>Delivery</strong><br>{{ product.delivery_note|default:"Delivery options are confirmed for each order." }}</span></p>
+                <p><span class="delivery-icon" aria-hidden="true">⌖</span><span><strong>Pickup</strong><br>{{ product.pickup_note|default:"Pickup availability depends on your location." }}</span></p>
+            </div>
+        </aside>
+    </section>
+
+    <section class="product-content-flow" aria-label="Product description and details">
+        {% if product.description %}
+            <section class="legacy-description">
+                <h2>About this piece</h2>
+                <div class="detail-description">{{ product.description|linebreaks }}</div>
+            </section>
+        {% endif %}
+        {% for block in content_blocks %}
+            {% if block.block_type == 'heading' %}
+                <h2 class="content-block-heading">{{ block.text|linebreaksbr }}</h2>
+            {% elif block.block_type == 'subheading' %}
+                <h3 class="content-block-subheading">{{ block.text|linebreaksbr }}</h3>
+            {% elif block.block_type == 'text' %}
+                <div class="content-block-text">{{ block.text|linebreaks }}</div>
+            {% elif block.block_type == 'image' %}
+                <figure class="content-block-image">
+                    {% if block.image %}
+                        <img src="{{ block.image.url }}" alt="{{ block.alt_text|default:block.caption|default:product.name }}" loading="lazy">
+                    {% else %}
+                        <img src="{{ block.image_url }}" alt="{{ block.alt_text|default:block.caption|default:product.name }}" loading="lazy">
+                    {% endif %}
+                    {% if block.caption %}<figcaption>{{ block.caption }}</figcaption>{% endif %}
+                </figure>
+            {% endif %}
+        {% endfor %}
+        {% if product.specifications %}
+            <section class="specifications" aria-labelledby="specifications-title">
+                <h2 id="specifications-title">Specifications</h2>
+                <dl>
+                    {% for label, value in product.specifications.items %}
+                        <div class="specification-row"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+                    {% endfor %}
+                </dl>
+            </section>
+        {% endif %}
     </section>
 </main>
 

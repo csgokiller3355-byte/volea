@@ -91,7 +91,7 @@
                         {% endif %}
                         <div class="product-details">
                             <div><h3><a href="{% url 'product_detail' product.pk %}">{{ product.name }}</a></h3><p class="product-description">{{ product.description|default:"Thoughtfully made for everyday living." }}</p></div>
-                            <p class="product-price">${{ product.price|floatformat:2 }}</p>
+                            <p class="product-price">{{ product.formatted_price }}</p>
                         </div>
                     </article>
                 {% endfor %}
