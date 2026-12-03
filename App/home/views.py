@@ -30,3 +30,4 @@ def product_detail(request, product_id):
 
 def health(request):
     return JsonResponse({'status': 'ok'})
+
